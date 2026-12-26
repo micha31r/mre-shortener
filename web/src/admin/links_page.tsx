@@ -1,5 +1,4 @@
 import {
-  ChevronRight,
   CircleXmark,
   Clock,
   Lock,
@@ -7,7 +6,7 @@ import {
   Plus,
   TrashBin,
 } from "@gravity-ui/icons";
-import { Button, EmptyState, SearchField, Skeleton, Table, toast } from "@heroui/react";
+import { Button, Card, EmptyState, SearchField, Skeleton, toast } from "@heroui/react";
 import { ErrorAlert, FormDialog, PageHeader, openPageHash } from "mre-core/ui";
 import type { ReactNode } from "react";
 
@@ -32,6 +31,35 @@ export function LinksPage({ links, error, search, onSearch, onChanged }: LinksPa
     [slug, url, note].some((text) => text.toLowerCase().includes(searchedText)),
   );
 
+  function renderLinks() {
+    if (foundLinks === undefined) {
+      return <LoadingCards />;
+    }
+
+    if (foundLinks.length === 0) {
+      return (
+        <EmptyState className="py-10 text-center">
+          {links?.length === 0 ? "You have no links yet." : "No links match."}
+        </EmptyState>
+      );
+    }
+
+    return (
+      <>
+        <p className="text-sm text-muted">
+          {foundLinks.length === 1 ? "1 link" : `${foundLinks.length} links`}
+        </p>
+        <ul aria-label="Links" className="flex flex-col gap-3">
+          {foundLinks.map((link) => (
+            <li key={link.slug}>
+              <LinkCard link={link} onDeleted={onChanged} />
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Links">
@@ -54,101 +82,70 @@ export function LinksPage({ links, error, search, onSearch, onChanged }: LinksPa
         </SearchField.Group>
       </SearchField>
       <ErrorAlert error={error} />
-      {links === null && error !== null ? null : (
-        <Table>
-          <Table.ScrollContainer>
-            <Table.Content aria-label="Links">
-              <Table.Header>
-                <Table.Column isRowHeader className="after:hidden">
-                  {foundLinks === undefined ? "Links" : describeLinkCount(foundLinks.length)}
-                </Table.Column>
-                <Table.Column>
-                  <span className="sr-only">Actions</span>
-                </Table.Column>
-              </Table.Header>
-              <Table.Body
-                renderEmptyState={() => (
-                  <EmptyState className="py-10 text-center">
-                    {links?.length === 0 ? "You have no links yet." : "No links match."}
-                  </EmptyState>
-                )}
-              >
-                {foundLinks?.map((link) => (
-                  <Table.Row
-                    key={link.slug}
-                    className="cursor-(--cursor-interactive)"
-                    href={`#links/${link.slug}`}
-                    id={link.slug}
-                    textValue={link.slug}
-                  >
-                    <Table.Cell className="w-full max-w-0 pe-0">
-                      <LinkSummary link={link} />
-                    </Table.Cell>
-                    <Table.Cell>
-                      <div className="flex items-center justify-end">
-                        <CopyButton slug={link.slug} />
-                        <DeleteLinkDialog
-                          slug={link.slug}
-                          trigger={
-                            <Button
-                              isIconOnly
-                              aria-label={`Delete /${link.slug}`}
-                              className="max-md:hidden"
-                              size="sm"
-                              variant="ghost"
-                            >
-                              <TrashBin />
-                            </Button>
-                          }
-                          onDeleted={onChanged}
-                        />
-                        <ChevronRight className="ms-2 shrink-0 text-muted" />
-                      </div>
-                    </Table.Cell>
-                  </Table.Row>
-                )) ?? renderLoadingRows()}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
-      )}
+      {links === null && error !== null ? null : renderLinks()}
     </div>
   );
 }
 
-function describeLinkCount(count: number): string {
-  return count === 1 ? "1 link" : `${count} links`;
-}
+type LinkCardProps = {
+  link: Link;
+  onDeleted: () => Promise<void>;
+};
 
-function LinkSummary({ link }: { link: Link }) {
-  const { slug, url, note, codes = [], utms = [] } = link;
+function LinkCard({ link, onDeleted }: LinkCardProps) {
+  const { slug, url, note, codes = [], utms = [], createdAt } = link;
   const destination = url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-medium wrap-anywhere">/{slug}</span>
-        <LinkStates link={link} />
-      </div>
-      {note ? <p className="truncate">{note}</p> : null}
-      <p className="truncate text-muted">{destination}</p>
-      {codes.length + utms.length === 0 ? null : (
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {codes.map((code) => (
-            <CopyButton key={code} isLabelled label={code} parameters={{ code }} slug={slug} />
-          ))}
-          {utms.map((tags) => (
-            <CopyButton
-              key={describeUtmTags(tags)}
-              isLabelled
-              label={describeUtmTags(tags)}
-              parameters={buildUtmParameters(tags)}
-              slug={slug}
-            />
-          ))}
+    <Card>
+      <Card.Content>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {/* The whole card opens the link, except for its buttons. */}
+          <a
+            className="font-medium wrap-anywhere underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-3xl hover:underline focus-visible:after:status-focused"
+            href={`#links/${slug}`}
+          >
+            /{slug}
+          </a>
+          <LinkStates link={link} />
         </div>
-      )}
-    </div>
+        {note ? <p className="wrap-anywhere">{note}</p> : null}
+        <p className="truncate text-muted">{destination}</p>
+        {codes.length + utms.length === 0 ? null : (
+          <div className="z-1 mt-2 flex flex-wrap gap-1.5 self-start">
+            {codes.map((code) => (
+              <CopyButton key={code} label={code} look="label" parameters={{ code }} slug={slug} />
+            ))}
+            {utms.map((tags) => (
+              <CopyButton
+                key={describeUtmTags(tags)}
+                label={describeUtmTags(tags)}
+                look="label"
+                parameters={buildUtmParameters(tags)}
+                slug={slug}
+              />
+            ))}
+          </div>
+        )}
+      </Card.Content>
+      <Card.Footer className="justify-between">
+        <time className="text-sm text-muted" dateTime={new Date(createdAt).toISOString()}>
+          {formatDate(createdAt)}
+        </time>
+        <div className="z-1 flex gap-1">
+          <DeleteLinkDialog
+            slug={slug}
+            trigger={
+              <Button isIconOnly aria-label={`Delete /${slug}`} size="sm" variant="ghost">
+                <TrashBin />
+              </Button>
+            }
+            onDeleted={onDeleted}
+          />
+          <CopyButton look="copy" slug={slug} />
+        </div>
+      </Card.Footer>
+    </Card>
   );
 }
 
@@ -180,15 +177,13 @@ function formatDate(milliseconds: number): string {
   return new Date(milliseconds).toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
-function renderLoadingRows() {
-  return [1, 2, 3].map((row) => (
-    <Table.Row key={row} id={`loading_${row}`}>
-      <Table.Cell className="w-full">
-        <Skeleton className="my-0.5 h-4 w-24 rounded-full" />
-        <Skeleton className="mt-2 mb-0.5 h-4 w-48 rounded-full" />
-      </Table.Cell>
-      <Table.Cell>{null}</Table.Cell>
-    </Table.Row>
+function LoadingCards() {
+  return [1, 2, 3].map((card) => (
+    <Card key={card}>
+      <Skeleton className="my-0.5 h-4 w-24 rounded-full" />
+      <Skeleton className="h-4 w-48 max-w-full rounded-full" />
+      <Skeleton className="mt-3 h-4 w-20 rounded-full" />
+    </Card>
   ));
 }
 

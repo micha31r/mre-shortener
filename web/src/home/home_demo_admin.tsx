@@ -23,17 +23,19 @@ import { DemoContext, EnteredText, Target } from "./home_demo_target";
 type DemoLink = {
   slug: string;
   destination: string;
+  date: string;
   codes?: string[];
   icon?: ReactNode;
   state?: string;
 };
 
-const NEW_LINK: DemoLink = { slug: "menu", destination: LONG_ADDRESS };
+const NEW_LINK: DemoLink = { slug: "menu", destination: LONG_ADDRESS, date: "3 Jan 2026" };
 
 const LINKS: DemoLink[] = [
   {
     slug: "meetup",
     destination: "https://example.com/events/2026/spring-meetup",
+    date: "2 Jan 2026",
     codes: CODES,
     icon: <Picture />,
     state: "Preview",
@@ -41,12 +43,14 @@ const LINKS: DemoLink[] = [
   {
     slug: "photos",
     destination: "https://example.com/albums/8f3c1b7e",
+    date: "28 Dec 2025",
     icon: <Lock />,
     state: "Password",
   },
   {
     slug: "sale",
     destination: "https://example.com/shop/collections/winter",
+    date: "15 Dec 2025",
     icon: <Clock />,
     state: "Until 31 Jan",
   },
@@ -111,28 +115,30 @@ function LinksPage() {
           <Magnifier />
           Search
         </div>
-        <div className="rounded-[20px] bg-surface-secondary px-1 pb-1">
-          <p className="px-3 py-2 text-xs font-medium text-muted lg:px-4">{links.length} links</p>
-          <div className="divide-y divide-separator overflow-hidden rounded-2xl bg-surface shadow-surface">
-            {links.map((link) => (
-              <LinkRow key={link.slug} link={link} />
-            ))}
-          </div>
+        <p className="text-muted max-lg:hidden">{links.length} links</p>
+        <div className="flex flex-col gap-3">
+          {links.map((link) => (
+            <LinkCard key={link.slug} link={link} />
+          ))}
         </div>
       </div>
     </>
   );
 }
 
-function LinkRow({ link: { slug, destination, codes, icon, state } }: { link: DemoLink }) {
+function LinkCard({ link }: { link: DemoLink }) {
+  const { slug, destination, codes, icon, state, date } = link;
+
   return (
     <Target
-      className="flex items-center gap-4 px-3 py-2.5 transition-colors data-hovered:bg-fill lg:px-4"
+      className="group flex flex-col gap-3 rounded-3xl bg-surface p-4 shadow-surface"
       name={`/${slug}`}
     >
-      <div className="min-w-0 grow">
+      <div>
         <div className="flex items-center gap-3">
-          <span className="font-medium">/{slug}</span>
+          <span className="font-medium underline-offset-4 group-data-hovered:underline">
+            /{slug}
+          </span>
           <span className="flex items-center gap-1 text-xs text-muted [&_svg]:size-3">
             {icon}
             {state}
@@ -140,7 +146,7 @@ function LinkRow({ link: { slug, destination, codes, icon, state } }: { link: De
         </div>
         <p className="mt-1 truncate text-muted">{destination.replace("https://", "")}</p>
         {codes ? (
-          <div className="mt-2.5 flex gap-1.5">
+          <div className="mt-3 flex gap-1.5">
             {codes.map((code) => (
               <span
                 key={code}
@@ -153,9 +159,16 @@ function LinkRow({ link: { slug, destination, codes, icon, state } }: { link: De
           </div>
         ) : null}
       </div>
-      <Copy className="shrink-0" />
-      <TrashBin className="shrink-0 max-lg:hidden" />
-      <ChevronRight className="shrink-0 text-muted" />
+      <div className="flex items-center gap-1">
+        <span className="mr-auto text-muted">{date}</span>
+        <span className={ICON_BUTTON}>
+          <TrashBin />
+        </span>
+        <span className={buttonVariants({ size: "sm", variant: "tertiary", className: "w-24" })}>
+          <Copy />
+          Copy
+        </span>
+      </div>
     </Target>
   );
 }
