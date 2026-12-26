@@ -155,6 +155,5 @@ describe("a link that Redis already holds", () => {
     const response = await site.requestApi("GET", "links");
     const { links } = (await response.json()) as { links: { slug: string }[] };
     assert.deepEqual(links.map((link) => link.slug), ["talks/2026"]);
-    assert.equal(await findDestination("/"), "/admin");
   });
 });

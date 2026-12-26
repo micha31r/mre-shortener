@@ -70,11 +70,3 @@ test("reserves the addresses of the home page's files", async () => {
     );
   }
 });
-
-test("opens the admin page without HOME_URL", async () => {
-  const response = await startSite().request("/");
-  assert.equal(response.status, 302);
-  assert.equal(response.headers.get("location"), "/admin");
-  assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.deepEqual(requestedUrls, []);
-});

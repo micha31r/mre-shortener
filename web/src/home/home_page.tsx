@@ -35,7 +35,7 @@ export function HomePage() {
           Paste long. <span className="inline-block">Share short.</span>
         </>
       }
-      description="Short links on your own domain, counted for every place you share them."
+      description="Short links, counted for every place you share them."
       actions={
         <a className={buttonVariants({ size: "lg" })} href={ADMIN_PATH}>
           Shorten a link

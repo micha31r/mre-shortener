@@ -220,7 +220,7 @@ function LinkPage({ page }: LinkPageProps) {
               text={link?.destination}
               newText={NEW_LINK.destination}
             />
-            <Field label="Note" placeholder="Only you see this" />
+            <Field label="Note" placeholder="Visitors do not see this" />
           </Section>
           <Section title="Sharing">
             <Option title="Share codes" description="One for each place you share this link.">

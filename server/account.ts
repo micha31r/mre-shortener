@@ -28,7 +28,14 @@ export const findAccount: FindAccount = async (request, url) => {
     }
   }
 
-  const response = await fetch(new URL("/v1/account", url.origin), {
+  const address = new URL("/v1/account", url.origin);
+
+  // A redirect from http to https would lose the cookie.
+  if (request.headers.get("x-forwarded-proto") === "https") {
+    address.protocol = "https:";
+  }
+
+  const response = await fetch(address, {
     headers,
     signal: AbortSignal.timeout(TIMEOUT_MILLISECONDS),
   });

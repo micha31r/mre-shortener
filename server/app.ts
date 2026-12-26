@@ -76,8 +76,9 @@ async function routeRequest(
     return handleAdminRequest(request, url, lowerCasePath, context);
   }
 
-  if (path === "/") {
-    return openHomePage(context.environment);
+  // Without this setting, the shortener's own page is a file, which Vercel serves itself.
+  if (path === "/" && context.environment.HOME_URL) {
+    return openHomePage(context.environment.HOME_URL);
   }
 
   // Vercel's CDN answers most visits to the home page, so the page reports its views.

@@ -2,7 +2,14 @@ import type { Account } from "./account.ts";
 import type { Context } from "./app.ts";
 import { RequestError, isOnSameSite, redirect } from "./http.ts";
 import { describeImageProblem, loadImageInfo } from "./image_info.ts";
-import { addLink, deleteLink, findLink, listLinks, replaceLink } from "./link_store.ts";
+import {
+  addLink,
+  deleteLink,
+  findLink,
+  isUnderRateLimit,
+  listLinks,
+  replaceLink,
+} from "./link_store.ts";
 import { buildLink, describeLink } from "./links.ts";
 import type { StoredLink } from "./links.ts";
 import { loadPagePreview } from "./page_preview.ts";
@@ -10,6 +17,10 @@ import type { Redis } from "./redis.ts";
 
 
 const API_PATH = "/admin/api/";
+
+// For each account.
+const MOST_PREVIEWS_A_MINUTE = 60;
+const MOST_NEW_LINKS_A_DAY = 200;
 
 /**
  * Answers the requests of the admin page.
@@ -50,12 +61,20 @@ async function answer(
 
   const account = await context.findAccount(request, url);
 
+  async function limit(name: string, most: number, seconds: number): Promise<void> {
+    if (!(await isUnderRateLimit(redis, `${name}:${account.id}`, most, seconds))) {
+      throw new RequestError(429, "Too many at once. Try again later.");
+    }
+  }
+
   // The page and image that the preview of a link is made of.
   if (route === "page_preview" && method === "GET") {
+    await limit("preview", MOST_PREVIEWS_A_MINUTE, 60);
     return Response.json(await loadPagePreview(redis, readWebAddress(url)));
   }
 
   if (route === "image_info" && method === "GET") {
+    await limit("preview", MOST_PREVIEWS_A_MINUTE, 60);
     const info = await loadImageInfo(redis, readWebAddress(url));
     return Response.json({ ...info, problem: describeImageProblem(info) });
   }
@@ -70,6 +89,7 @@ async function answer(
   }
 
   if (method === "POST") {
+    await limit("new_link", MOST_NEW_LINKS_A_DAY, 24 * 60 * 60);
     const link = { ...(await buildLink(await readJson(request), null)), owner: account.id };
 
     if (!(await addLink(redis, link))) {

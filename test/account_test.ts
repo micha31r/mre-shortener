@@ -30,6 +30,15 @@ test("asks the accounts of the same site with the session", async () => {
   });
 });
 
+test("asks over https when the visitor did", async () => {
+  const fetchMock = answerWith({});
+  const httpUrl = new URL("http://short.example/admin/api/links");
+  await findAccount(new Request(httpUrl, { headers: { "x-forwarded-proto": "https" } }), httpUrl);
+
+  const [askedUrl] = fetchMock.mock.calls[0].arguments as unknown as [URL];
+  assert.equal(String(askedUrl), "https://short.example/v1/account");
+});
+
 test("fails without a session, or when the accounts do not work", async () => {
   answerWith({ detail: "Log in first." }, 401);
   await assert.rejects(findAccount(new Request(url), url), { status: 401 });

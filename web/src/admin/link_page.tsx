@@ -124,7 +124,7 @@ export function LinkPage({ link, onChanged }: LinkPageProps) {
           isRequired={false}
           label="Note"
           maxLength={200}
-          placeholder="Only you see this"
+          placeholder="Visitors do not see this"
           value={input.note ?? ""}
           onChange={(note) => change({ note })}
         />

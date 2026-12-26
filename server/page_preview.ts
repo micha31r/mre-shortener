@@ -40,7 +40,7 @@ export async function loadPagePreview(redis: Redis, url: string): Promise<PagePr
 export function readPagePreview(html: string, url: string): PagePreview {
   const tags = new Map<string, string>();
 
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+  for (const [tag] of html.matchAll(/<meta\b[^<>]*>/gi)) {
     const attributes = readAttributes(tag);
     const name = (attributes.get("property") ?? attributes.get("name") ?? "").toLowerCase();
     const content = attributes.get("content");
@@ -55,7 +55,7 @@ export function readPagePreview(html: string, url: string): PagePreview {
     return text?.replace(/\s+/g, " ").trim().slice(0, longest) || undefined;
   }
 
-  tags.set("title", decodeEntities(html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] ?? ""));
+  tags.set("title", decodeEntities(html.match(/<title[^<>]*>([^<]*)<\/title>/i)?.[1] ?? ""));
 
   const image = readImageAddress(
     ["og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"]
@@ -73,7 +73,7 @@ export function readPagePreview(html: string, url: string): PagePreview {
 }
 
 function readAttributes(tag: string): Map<string, string> {
-  const attributes = tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g);
+  const attributes = tag.matchAll(/(?<![\w:-])([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g);
 
   return new Map(
     Array.from(attributes, ([, name, inDoubleQuotes, inQuotes, bare]) => [

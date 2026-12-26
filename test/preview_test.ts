@@ -142,6 +142,17 @@ test("a page's title is used when it has no preview", () => {
   });
 });
 
+test("a hostile page is read quickly", () => {
+  const start = performance.now();
+
+  for (const part of ["<meta ", "<title ", "<meta " + "a".repeat(2000) + " "]) {
+    readPagePreview(part.repeat((512 * 1024) / part.length), "https://example.com");
+  }
+
+  readPagePreview(`<meta ${"a".repeat(512 * 1024)}>`, "https://example.com");
+  assert.ok(performance.now() - start < 1000);
+});
+
 test("the size is read from the start of each kind of image", () => {
   assert.deepEqual(readImageSize(createPng(800, 418)), {
     type: "image/png",

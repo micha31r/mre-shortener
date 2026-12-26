@@ -38,6 +38,19 @@ describe("logging in", () => {
     }
   });
 
+  test("an account can only load a number of previews at once", async () => {
+    const route = "page_preview?url=ftp://example.com";
+    site.logIn(ALICE);
+
+    for (let count = 0; count < 60; count += 1) {
+      assert.equal((await site.requestApi("GET", route)).status, 400);
+    }
+
+    assert.equal((await site.requestApi("GET", route)).status, 429);
+    site.logIn(BOB);
+    assert.equal((await site.requestApi("GET", route)).status, 400);
+  });
+
   test("an account has its own links, and an admin has all", async () => {
     async function listSlugs() {
       const response = await site.requestApi("GET", "links");

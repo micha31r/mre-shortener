@@ -83,12 +83,13 @@ scripts can change your links while you are logged in. It needs the following:
 
 ## Develop
 
-The accounts need a Postgres database. Copy `.env.example` to `.env.local`, set
-`DATABASE_URL`, and create the tables:
+You need Node 24, [uv](https://docs.astral.sh/uv/) and a Postgres database for
+the accounts. Copy `.env.example` to `.env.local`, set `DATABASE_URL`, and
+create the tables:
 
 ```sh
 uv sync --group development
-uv run python -m mre_auth.print_tables | psql "$DATABASE_URL"
+uv run python -m mre_auth.print_tables | psql "<your DATABASE_URL>"
 ```
 
 Start the accounts, and then the rest in another terminal:
@@ -121,10 +122,11 @@ memory. Signing up sends an email, so set the
 1. Fork this repository, and import it as a new project in Vercel.
 2. Under **Storage**, add **Upstash for Redis** and **Neon**. This sets the
    addresses and tokens of both databases.
-3. Create the tables of the accounts, with the `DATABASE_URL` that Neon shows:
+3. Create the tables of the accounts. Run this in a clone of your fork, and
+   paste what it prints into Neon's SQL editor:
 
    ```sh
-   uv run python -m mre_auth.print_tables | psql "$DATABASE_URL"
+   uv run python -m mre_auth.print_tables
    ```
 
 4. Under **Settings** > **Functions**, choose the region of the databases, which
