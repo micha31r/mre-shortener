@@ -1,0 +1,10 @@
+@import "tailwindcss" source(".");
+@import "@heroui/styles";
+@import "@fontsource-variable/inter";
+@import "mre-core/theme.css";
+@import "../colors.css";
+
+/* A copied link is one long word. */
+.toast__title {
+  overflow-wrap: anywhere;
+}

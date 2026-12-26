@@ -1,0 +1,10 @@
+/* The colours of the shared theme, with green for what stands out. */
+:root {
+  --accent: oklch(0.52 0.13 160);
+  --focus: oklch(0.52 0.13 160);
+}
+
+.dark {
+  --accent: oklch(0.76 0.15 160);
+  --focus: oklch(0.76 0.15 160);
+}
