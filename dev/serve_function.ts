@@ -12,14 +12,15 @@ import { createMemoryRedis } from "../server/memory_redis.ts";
 const FILES: Record<string, string> = { "/admin": "/admin.html" };
 const SOURCE_FILES = {
   ...FILES,
-  "/assets/index.css": "/src/site.css",
+  "/assets/site.css": "/src/site.css",
 };
 
 /**
- * Does what vercel.json does while developing: opens the admin page, and answers
- * everything that is not a file with the function. Links are kept in memory.
+ * Does what Vercel does while developing: opens the home page and the admin page, and
+ * answers everything that is not a file with the function. Links are kept in memory.
  */
-export function serveFunction(): Plugin {
+export function serveFunction(hasHomePage: boolean): Plugin {
+  const pages = [...Object.values(FILES), ...(hasHomePage ? ["/index.html"] : [])];
   const handleRequest = createApp({
     environment: loadEnv("", process.cwd(), ""),
     findAccount,
@@ -28,11 +29,11 @@ export function serveFunction(): Plugin {
   });
 
   async function answerWithFunction(
-    request: IncomingMessage,
+    request: Connect.IncomingMessage,
     response: ServerResponse,
     next: Connect.NextFunction,
   ) {
-    if (Object.values(FILES).includes(readPath(request))) {
+    if (pages.includes(readPath(request))) {
       return next();
     }
 
@@ -65,7 +66,7 @@ function readPath(request: IncomingMessage): string {
   return request.url!.split("?")[0];
 }
 
-function readRequest(request: IncomingMessage): Request {
+function readRequest(request: Connect.IncomingMessage): Request {
   const hasBody = !["GET", "HEAD"].includes(request.method!);
 
   // The types do not know `duplex` yet, which a streamed body needs.
@@ -75,5 +76,7 @@ function readRequest(request: IncomingMessage): Request {
     body: hasBody ? (Readable.toWeb(request) as BodyInit) : undefined,
     duplex: "half",
   };
-  return new Request(`http://${request.headers.host}${request.url}`, options);
+
+  // Vite changes `url` from "/" to "/index.html".
+  return new Request(`http://${request.headers.host}${request.originalUrl}`, options);
 }

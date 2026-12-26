@@ -69,6 +69,8 @@ const OWN_FOLDERS = ["admin", "api", "assets", "v1"];
 const OWN_FILES = [
   "admin.html",
   "favicon.ico",
+  "home_backdrop.webp",
+  "index.html",
   "logo_black.svg",
   "logo_white.svg",
   "robots.txt",
