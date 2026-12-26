@@ -5,6 +5,10 @@ import { HomeDemo } from "./home_demo";
 
 
 const ADMIN_PATH = "/admin";
+const REPOSITORY_URL = "https://github.com/micha31r/mre-shortener";
+
+// Set by vite.config.ts from the setting SIGN_UP.
+const isSignUpOpen: boolean = import.meta.env.IS_SIGN_UP_OPEN;
 
 const UTM_LINK = `go.example/launch
   ?utm_source=newsletter
@@ -29,7 +33,8 @@ export function HomePage() {
   return (
     <HomeLayout
       appName="Shortener"
-      onLogIn={() => location.assign(ADMIN_PATH)}
+      repositoryUrl={REPOSITORY_URL}
+      onLogIn={isSignUpOpen ? () => location.assign(ADMIN_PATH) : undefined}
       title={
         <>
           Paste long. <span className="inline-block">Share short.</span>
@@ -37,8 +42,11 @@ export function HomePage() {
       }
       description="Short links, counted for every place you share them."
       actions={
-        <a className={buttonVariants({ size: "lg" })} href={ADMIN_PATH}>
-          Shorten a link
+        <a
+          className={buttonVariants({ size: "lg" })}
+          href={isSignUpOpen ? ADMIN_PATH : `${REPOSITORY_URL}#deploy-your-own`}
+        >
+          {isSignUpOpen ? "Shorten a link" : "Deploy your own"}
         </a>
       }
       demo={<HomeDemo />}

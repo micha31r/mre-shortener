@@ -10,12 +10,19 @@ import { serveFunction } from "./dev/serve_function.ts";
 
 const ROOT = import.meta.dirname;
 
+const settings = loadEnv("", ROOT, "");
+
 // With HOME_URL, the function shows another page at `/`, so this one is not built at all.
-const hasHomePage = !loadEnv("", ROOT, "").HOME_URL;
+const hasHomePage = !settings.HOME_URL;
+
+const isSignUpOpen = (settings.SIGN_UP ?? "open").trim().toLowerCase() === "open";
 
 export default defineConfig({
   root: "web",
   appType: "mpa",
+  define: {
+    "import.meta.env.IS_SIGN_UP_OPEN": isSignUpOpen,
+  },
   plugins: [
     react(),
     tailwindcss(),

@@ -58,6 +58,7 @@ export function AdminPage() {
   return (
     <AppShell
       sections={[{ id: "links", label: "Links", icon: <LinkIcon />, content: renderLinks() }]}
+      canDeleteAccount={false}
     />
   );
 }

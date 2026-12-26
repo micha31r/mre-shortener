@@ -137,7 +137,9 @@ memory. Signing up sends an email, so set the
 7. Redeploy the project, so that it uses the settings.
 8. Sign up at `/admin` on your domain, and add a link.
 
-To be the only one with an account, set `SIGN_UP` to `closed` and redeploy.
+To keep the shortener to yourself, set `SIGN_UP` to `closed` and redeploy. Nobody
+else can sign up then, and the home page leads to this guide instead of the
+login. You still log in at `/admin`.
 
 ### Admins
 
@@ -160,6 +162,6 @@ These are environment variables. Redeploy the project after changing one.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | The server that sends the emails. |
 | `PASSKEY_RP_ID` | Your domain, such as `example.com`. |
 | `PASSKEY_ORIGIN` | The address of your site, such as `https://example.com`. |
-| `SIGN_UP` | Optional. `closed` stops new accounts. |
+| `SIGN_UP` | Optional. `closed` stops new accounts, and hides the login on the home page. |
 | `HOME_URL` | Optional. The address of the [page to show at `/`](#home-page). |
 | `TELEMETRY_URL`, `TELEMETRY_KEY` | Optional. The address of the telemetry service, and a service key of its project for this site. |
