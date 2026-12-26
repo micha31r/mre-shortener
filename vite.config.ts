@@ -9,6 +9,11 @@ export default defineConfig({
   root: "web",
   appType: "mpa",
   plugins: [react(), tailwindcss(), serveFunction()],
+  server: {
+    proxy: {
+      "/v1": "http://localhost:8000",
+    },
+  },
   build: {
     outDir: "../dist",
     emptyOutDir: true,

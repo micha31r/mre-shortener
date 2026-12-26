@@ -4,7 +4,7 @@ import { afterEach, beforeEach, mock, test } from "node:test";
 import { describeImageProblem, readImageSize } from "../server/image_info.ts";
 import type { LinkPreview } from "../server/links.ts";
 import { readPagePreview } from "../server/page_preview.ts";
-import { BROWSER, IMESSAGE, startSite } from "./helpers.ts";
+import { ALICE, BROWSER, IMESSAGE, startSite } from "./helpers.ts";
 import type { Site } from "./helpers.ts";
 
 
@@ -114,11 +114,11 @@ test("a link with a password only shows what it says itself", async () => {
 });
 
 test("the admin page can look at a page and an image", async () => {
-  await site.logIn();
-  const page = await site.requestAsAdmin("GET", "page_preview?url=https://example.com/post");
+  site.logIn(ALICE);
+  const page = await site.requestApi("GET", "page_preview?url=https://example.com/post");
   assert.equal(((await page.json()) as { title: string }).title, "Destination title");
 
-  const image = await site.requestAsAdmin("GET", "image_info?url=https://example.com/a.png");
+  const image = await site.requestApi("GET", "image_info?url=https://example.com/a.png");
   assert.deepEqual(await image.json(), {
     ok: true,
     type: "image/png",
@@ -128,9 +128,9 @@ test("the admin page can look at a page and an image", async () => {
     problem: null,
   });
 
-  const missing = await site.requestAsAdmin("GET", "image_info?url=https://x.dev/missing.png");
+  const missing = await site.requestApi("GET", "image_info?url=https://x.dev/missing.png");
   assert.match(((await missing.json()) as { problem: string }).problem, /cannot be loaded/);
-  assert.equal((await site.requestAsAdmin("GET", "image_info?url=file:///a.png")).status, 400);
+  assert.equal((await site.requestApi("GET", "image_info?url=file:///a.png")).status, 400);
 });
 
 test("a page's title is used when it has no preview", () => {

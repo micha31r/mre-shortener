@@ -1,12 +1,12 @@
 import { Link as LinkIcon } from "@gravity-ui/icons";
-import { AppFrame, AppearanceSettings, PageHeader, useAction, usePageHash } from "mre-core/ui";
+import { AppShell } from "mre-core/auth";
+import { useAction, usePageHash } from "mre-core/ui";
 import { useEffect, useState } from "react";
 
 import type { Link } from "../../../server/links";
-import { LoggedOutError, listLinks, logOut } from "./admin_api";
+import { listLinks } from "./admin_api";
 import { LinkPage } from "./link_page";
 import { LinksPage } from "./links_page";
-import { LogInPage } from "./log_in_page";
 
 
 const REFRESH_MILLISECONDS = 10_000;
@@ -36,10 +36,6 @@ export function AdminPage() {
     return () => clearInterval(timer);
   }, []);
 
-  if (error instanceof LoggedOutError) {
-    return <LogInPage needsCode={error.needsCode} onLoggedIn={loadLinks} />;
-  }
-
   function renderLinks() {
     const openSlug = pageHash.startsWith("links/") ? pageHash.slice("links/".length) : null;
     const openLink = links?.find((link) => link.slug === openSlug);
@@ -60,20 +56,8 @@ export function AdminPage() {
   }
 
   return (
-    <AppFrame
-      appName="Shortener"
-      userName={location.host}
-      onLogOut={async () => {
-        await logOut();
-        location.reload();
-      }}
+    <AppShell
       sections={[{ id: "links", label: "Links", icon: <LinkIcon />, content: renderLinks() }]}
-      settings={
-        <>
-          <PageHeader title="Settings" />
-          <AppearanceSettings />
-        </>
-      }
     />
   );
 }

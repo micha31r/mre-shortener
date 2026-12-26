@@ -1,10 +1,12 @@
+import type { Account } from "./account.ts";
 import type { Context } from "./app.ts";
 import { RequestError, isOnSameSite, redirect } from "./http.ts";
 import { describeImageProblem, loadImageInfo } from "./image_info.ts";
 import { addLink, deleteLink, findLink, listLinks, replaceLink } from "./link_store.ts";
 import { buildLink, describeLink } from "./links.ts";
+import type { StoredLink } from "./links.ts";
 import { loadPagePreview } from "./page_preview.ts";
-import { createLogOutCookie, isLoggedIn, logIn } from "./log_in.ts";
+import type { Redis } from "./redis.ts";
 
 
 const API_PATH = "/admin/api/";
@@ -26,7 +28,7 @@ export async function handleAdminRequest(
     return await answer(request, url, path.slice(API_PATH.length), context);
   } catch (error) {
     if (error instanceof RequestError) {
-      return Response.json({ error: error.message }, { status: error.status });
+      return Response.json({ detail: error.message }, { status: error.status });
     }
 
     throw error;
@@ -39,30 +41,14 @@ async function answer(
   route: string,
   context: Context,
 ): Promise<Response> {
-  const { environment, redis } = context;
+  const { redis } = context;
   const { method } = request;
-
-  if (!environment.ADMIN_PASSWORD || !environment.SESSION_SECRET) {
-    throw new RequestError(503, "Set ADMIN_PASSWORD and SESSION_SECRET first.");
-  }
 
   if (method !== "GET" && !isOnSameSite(request.headers.get("origin") ?? "", request, url)) {
     throw new RequestError(403, "This request came from another site.");
   }
 
-  if (route === "log_in" && method === "POST") {
-    const cookie = await logIn(request, url, await readJson(request), context);
-    return Response.json({}, { headers: { "Set-Cookie": cookie } });
-  }
-
-  if (route === "log_out" && method === "POST") {
-    return Response.json({}, { headers: { "Set-Cookie": createLogOutCookie(url) } });
-  }
-
-  if (!isLoggedIn(request, environment)) {
-    const needsCode = Boolean(environment.ADMIN_TOTP_SECRET);
-    return Response.json({ error: "Log in first.", needsCode }, { status: 401 });
-  }
+  const account = await context.findAccount(request, url);
 
   // The page and image that the preview of a link is made of.
   if (route === "page_preview" && method === "GET") {
@@ -79,12 +65,12 @@ async function answer(
   }
 
   if (method === "GET") {
-    const links = await listLinks(redis);
+    const links = await listLinks(redis, account);
     return Response.json({ links: links.map(describeLink) });
   }
 
   if (method === "POST") {
-    const link = await buildLink(await readJson(request), null);
+    const link = { ...(await buildLink(await readJson(request), null)), owner: account.id };
 
     if (!(await addLink(redis, link))) {
       throw new RequestError(409, `/${link.slug} is already taken.`);
@@ -94,16 +80,12 @@ async function answer(
   }
 
   const slug = url.searchParams.get("slug") ?? "";
-  const existing = slug === "" ? null : await findLink(redis, slug);
-
-  if (existing === null) {
-    throw new RequestError(404, "This link no longer exists.");
-  }
+  const existing = await findOwnLink(redis, slug, account);
 
   if (method === "PUT") {
     const link = await buildLink(await readJson(request), existing);
 
-    if (!(await replaceLink(redis, slug, link))) {
+    if (!(await replaceLink(redis, existing, link))) {
       throw new RequestError(409, `/${link.slug} is already taken.`);
     }
 
@@ -111,11 +93,21 @@ async function answer(
   }
 
   if (method === "DELETE") {
-    await deleteLink(redis, slug);
+    await deleteLink(redis, existing);
     return Response.json({});
   }
 
   throw new RequestError(405, "This is not possible.");
+}
+
+async function findOwnLink(redis: Redis, slug: string, account: Account): Promise<StoredLink> {
+  const link = slug === "" ? null : await findLink(redis, slug);
+
+  if (link === null || (link.owner !== account.id && !account.is_admin)) {
+    throw new RequestError(404, "This link no longer exists.");
+  }
+
+  return link;
 }
 
 function readWebAddress(url: URL): string {

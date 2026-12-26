@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
 import { mock } from "node:test";
 
+import type { Account } from "../server/account.ts";
 import { createApp } from "../server/app.ts";
 import type { Environment } from "../server/app.ts";
+import { RequestError } from "../server/http.ts";
 import type { Link, LinkInput, StoredLink } from "../server/links.ts";
 import { createMemoryRedis } from "../server/memory_redis.ts";
 
 
 export const NOW = Date.parse("2026-11-27T00:00:00Z");
+
+export const ALICE: Account = { id: "alice", is_admin: false };
+export const BOB: Account = { id: "bob", is_admin: false };
+export const ADMIN: Account = { id: "admin", is_admin: true };
 
 export const BROWSER =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1";
@@ -29,10 +35,17 @@ export function startSite(environment: Environment = {}) {
 
   const redis = createMemoryRedis();
   const pending: Promise<unknown>[] = [];
-  let cookie = "";
+  let loggedInAccount: Account | null = null;
 
   const handleRequest = createApp({
-    environment: { ADMIN_PASSWORD: "hunter2", SESSION_SECRET: "secret", ...environment },
+    environment,
+    async findAccount() {
+      if (loggedInAccount === null) {
+        throw new RequestError(401, "Log in first.");
+      }
+
+      return loggedInAccount;
+    },
     redis,
     waitUntil: (promise) => pending.push(promise),
   });
@@ -46,23 +59,21 @@ export function startSite(environment: Environment = {}) {
     );
   }
 
-  async function requestAsAdmin(method: string, route: string, body?: unknown) {
+  async function requestApi(method: string, route: string, body?: unknown) {
     return request(`/admin/api/${route}`, {
       method,
-      headers: { cookie, origin: "https://short.example" },
+      headers: { origin: "https://short.example" },
       body: JSON.stringify(body),
     });
   }
 
-  async function logIn(credentials: object = { password: "hunter2" }) {
-    const response = await requestAsAdmin("POST", "log_in", credentials);
-    cookie = response.headers.get("set-cookie")?.split(";")[0] ?? "";
-    return response;
+  function logIn(account: Account) {
+    loggedInAccount = account;
   }
 
   async function createLink(input: Partial<LinkInput>): Promise<Link> {
-    await logIn();
-    const response = await requestAsAdmin("POST", "links", input);
+    loggedInAccount ??= ALICE;
+    const response = await requestApi("POST", "links", input);
     assert.equal(response.status, 201, await response.clone().text());
     return (await response.json()) as Link;
   }
@@ -76,7 +87,7 @@ export function startSite(environment: Environment = {}) {
     redis,
     handleRequest,
     request,
-    requestAsAdmin,
+    requestApi,
     logIn,
     createLink,
     readStoredLink,

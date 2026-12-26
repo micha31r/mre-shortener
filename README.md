@@ -1,7 +1,7 @@
 # Shortener
 
-A link shortener for your own domain, with an admin page. It runs on Vercel and
-keeps its links in Redis.
+A link shortener for your own domain, with an admin page. It runs on Vercel, and
+keeps its links in Redis and its accounts in Postgres.
 
 | Address | What it shows |
 | --- | --- |
@@ -23,6 +23,13 @@ matter. An empty address gets five random characters.
 | Password | Asks visitors for a password, and keeps the destination out of the preview. |
 
 All parameters of a visit are passed on to the destination, except for `code`.
+
+## Accounts
+
+Logging in, passkeys and the authenticator app come from the
+[auth library](https://github.com/micha31r/mre-core/tree/main/auth). Everyone
+who signs up has their own links, and an [admin](#admins) can change all of
+them.
 
 ## Statistics
 
@@ -75,36 +82,67 @@ scripts can change your links while you are logged in. It needs the following:
 
 ## Develop
 
+The accounts need a Postgres database. Copy `.env.example` to `.env.local`, set
+`DATABASE_URL`, and create the tables:
+
+```sh
+uv sync --group development
+uv run python -m mre_auth.print_tables | psql "$DATABASE_URL"
+```
+
+Start the accounts, and then the rest in another terminal:
+
+```sh
+uv run --env-file .env.local uvicorn api.accounts:app
+```
+
 ```sh
 npm install
 npm run dev
-npm test
-npm run build
 ```
 
-`npm run dev` serves everything on `http://localhost:5173`. The admin password
-is `dev`, and links are kept in memory. Settings in `.env.local` replace the
-ones for development.
+`npm run dev` serves everything on `http://localhost:5173`, and keeps links in
+memory. Signing up sends an email, so set the
+[settings](#settings) for emails as well. For passkeys, set `PASSKEY_RP_ID` to
+`localhost` and `PASSKEY_ORIGIN` to `http://localhost:5173`.
+
+`npm test` runs the tests, and `npm run build` builds the site into `dist`.
 
 | Folder | Contents |
 | --- | --- |
-| `api` | The Vercel function, which answers everything that is not a file. |
-| `server` | The code of the function. |
+| `api` | The Vercel functions. `accounts.py` answers `/v1`, and `index.ts` everything else that is not a file. |
+| `server` | The code of `index.ts`. |
 | `web` | The admin page, and the look of the pages that a link can show. |
-| `dev` | Runs the function in Vite. |
+| `dev` | Runs `index.ts` in Vite. |
 
 ## Deploy your own
 
 1. Fork this repository, and import it as a new project in Vercel.
-2. Under **Storage**, add **Upstash for Redis**. This sets the address and token
-   of the database.
-3. Under **Settings** > **Functions**, choose the region of the database, which
+2. Under **Storage**, add **Upstash for Redis** and **Neon**. This sets the
+   addresses and tokens of both databases.
+3. Create the tables of the accounts, with the `DATABASE_URL` that Neon shows:
+
+   ```sh
+   uv run python -m mre_auth.print_tables | psql "$DATABASE_URL"
+   ```
+
+4. Under **Settings** > **Functions**, choose the region of the databases, which
    keeps links fast.
-4. Under **Settings** > **Environment Variables**, add `ADMIN_PASSWORD`,
-   `SESSION_SECRET` and any optional [setting](#settings).
-5. Under **Settings** > **Domains**, add your domain.
-6. Redeploy the project, so that it uses the settings.
-7. Log in at `/admin` on your domain, and add a link.
+5. Under **Settings** > **Environment Variables**, add the other
+   [settings](#settings).
+6. Under **Settings** > **Domains**, add your domain.
+7. Redeploy the project, so that it uses the settings.
+8. Sign up at `/admin` on your domain, and add a link.
+
+To be the only one with an account, set `SIGN_UP` to `closed` and redeploy.
+
+### Admins
+
+Mark an account as an admin in the database, such as in Neon's SQL editor:
+
+```sql
+UPDATE accounts SET is_admin = true WHERE email = 'you@example.com';
+```
 
 ## Settings
 
@@ -112,9 +150,13 @@ These are environment variables. Redeploy the project after changing one.
 
 | Name | Value |
 | --- | --- |
-| `ADMIN_PASSWORD` | The password of the admin page. Changing it logs out every browser. |
-| `SESSION_SECRET` | Signs the session cookies. Create one with `openssl rand -base64 32`. |
-| `ADMIN_TOTP_SECRET` | Optional. Asks for a code of an authenticator app. Create one with `npm run create-totp-secret`. |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | The Redis database. |
+| `DATABASE_URL` | The Postgres database. |
+| `APP_NAME` | The name in emails and authenticator apps, such as `Shortener`. |
+| `EMAIL_FROM` | The sender of emails, such as `Shortener <hi@example.com>`. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | The server that sends the emails. |
+| `PASSKEY_RP_ID` | Your domain, such as `example.com`. |
+| `PASSKEY_ORIGIN` | The address of your site, such as `https://example.com`. |
+| `SIGN_UP` | Optional. `closed` stops new accounts. |
 | `HOME_URL` | Optional. The address of the [page to show at `/`](#home-page). |
 | `TELEMETRY_URL`, `TELEMETRY_KEY` | Optional. The address of the telemetry service, and a service key of its project for this site. |

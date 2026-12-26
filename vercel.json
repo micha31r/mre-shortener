@@ -6,10 +6,14 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 10
+    },
+    "api/accounts.py": {
+      "maxDuration": 30
     }
   },
   "rewrites": [
     { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/v1/(.*)", "destination": "/api/accounts" },
     { "source": "/(.*)", "destination": "/api?__path=$1" }
   ],
   "headers": [

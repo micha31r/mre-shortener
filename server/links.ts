@@ -28,6 +28,9 @@ export type UtmTags = {
 export type StoredLink = {
   slug: string;
   url: string;
+
+  // The ID of an account. Only admins can change a link without one.
+  owner?: string;
   note?: string;
 
   // The names of the places where the link is shared, for copying it with ?code=.
@@ -43,7 +46,7 @@ export type StoredLink = {
 /**
  * A link as the admin page sees it.
  */
-export type Link = Omit<StoredLink, "passwordHash"> & {
+export type Link = Omit<StoredLink, "owner" | "passwordHash"> & {
   hasPassword: boolean;
 };
 
@@ -62,7 +65,7 @@ const MOST_SHARED_LINKS = 30;
 const SLUG_PART = /^[a-z0-9][a-z0-9._~-]*$/;
 
 // The website has files here, which would hide a link with the same address.
-const OWN_FOLDERS = ["admin", "api", "assets"];
+const OWN_FOLDERS = ["admin", "api", "assets", "v1"];
 const OWN_FILES = [
   "admin.html",
   "favicon.ico",
@@ -79,7 +82,7 @@ export function normalizeSlug(slug: string): string {
   return slug.trim().replace(/^\/+|\/+$/g, "").toLowerCase();
 }
 
-export function describeLink({ passwordHash, ...link }: StoredLink): Link {
+export function describeLink({ owner: _, passwordHash, ...link }: StoredLink): Link {
   return { ...link, hasPassword: passwordHash !== undefined };
 }
 

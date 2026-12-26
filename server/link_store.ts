@@ -1,10 +1,15 @@
+import type { Account } from "./account.ts";
 import type { StoredLink } from "./links.ts";
 import type { Redis } from "./redis.ts";
 
 
-// A sorted set of every slug by the time its link was created. The link itself is
-// JSON in link:<slug>.
+// A sorted set of every slug by the time its link was created. links:<account ID> has the
+// ones of an account. The link itself is JSON in link:<slug>.
 const SLUGS_KEY = "links";
+
+function getSlugsKeys(owner: string | undefined): string[] {
+  return owner === undefined ? [SLUGS_KEY] : [SLUGS_KEY, `${SLUGS_KEY}:${owner}`];
+}
 
 function getLinkKey(slug: string): string {
   return `link:${slug}`;
@@ -16,10 +21,11 @@ export async function findLink(redis: Redis, slug: string): Promise<StoredLink |
 }
 
 /**
- * Returns the links from newest to oldest.
+ * Returns the links of an account from newest to oldest. An admin gets every link.
  */
-export async function listLinks(redis: Redis): Promise<StoredLink[]> {
-  const [allSlugs] = (await redis.run(["ZRANGE", SLUGS_KEY, 0, -1, "REV"])) as [string[]];
+export async function listLinks(redis: Redis, account: Account): Promise<StoredLink[]> {
+  const key = account.is_admin ? SLUGS_KEY : `${SLUGS_KEY}:${account.id}`;
+  const [allSlugs] = (await redis.run(["ZRANGE", key, 0, -1, "REV"])) as [string[]];
 
   // An empty slug is the home page, which is not a link.
   const slugs = allSlugs.filter((slug) => slug !== "");
@@ -42,7 +48,8 @@ export async function addLink(redis: Redis, link: StoredLink): Promise<boolean> 
     return false;
   }
 
-  await redis.run(["ZADD", SLUGS_KEY, link.createdAt, link.slug]);
+  const keys = getSlugsKeys(link.owner);
+  await redis.run(...keys.map((key) => ["ZADD", key, link.createdAt, link.slug]));
   return true;
 }
 
@@ -51,10 +58,10 @@ export async function addLink(redis: Redis, link: StoredLink): Promise<boolean> 
  */
 export async function replaceLink(
   redis: Redis,
-  oldSlug: string,
+  oldLink: StoredLink,
   link: StoredLink,
 ): Promise<boolean> {
-  if (link.slug === oldSlug) {
+  if (link.slug === oldLink.slug) {
     await redis.run(["SET", getLinkKey(link.slug), JSON.stringify(link)]);
     return true;
   }
@@ -63,12 +70,15 @@ export async function replaceLink(
     return false;
   }
 
-  await deleteLink(redis, oldSlug);
+  await deleteLink(redis, oldLink);
   return true;
 }
 
-export async function deleteLink(redis: Redis, slug: string): Promise<void> {
-  await redis.run(["DEL", getLinkKey(slug)], ["ZREM", SLUGS_KEY, slug]);
+export async function deleteLink(redis: Redis, { slug, owner }: StoredLink): Promise<void> {
+  await redis.run(
+    ["DEL", getLinkKey(slug)],
+    ...getSlugsKeys(owner).map((key) => ["ZREM", key, slug]),
+  );
 }
 
 /**

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, mock, test } from "node:test";
 
-import { NOW, postPassword, startSite } from "./helpers.ts";
+import { ADMIN, NOW, postPassword, startSite } from "./helpers.ts";
 import type { Site } from "./helpers.ts";
 
 
@@ -136,10 +136,10 @@ describe("a link that Redis already holds", () => {
   });
 
   test("keeps every field when it is changed", async () => {
-    await site.logIn();
+    site.logIn(ADMIN);
     const { passwordHash: _hash, ...link } = STORED_LINK;
     const input = { ...link, slug: "talk", hasPassword: true };
-    const response = await site.requestAsAdmin("PUT", "links?slug=talks/2026", input);
+    const response = await site.requestApi("PUT", "links?slug=talks/2026", input);
     assert.equal(response.status, 200);
     assert.deepEqual(await site.readStoredLink("talk"), {
       ...STORED_LINK,
@@ -151,8 +151,8 @@ describe("a link that Redis already holds", () => {
   });
 
   test("leaves out a link without an address, which is the home page", async () => {
-    await site.logIn();
-    const response = await site.requestAsAdmin("GET", "links");
+    site.logIn(ADMIN);
+    const response = await site.requestApi("GET", "links");
     const { links } = (await response.json()) as { links: { slug: string }[] };
     assert.deepEqual(links.map((link) => link.slug), ["talks/2026"]);
     assert.equal(await findDestination("/"), "/admin");

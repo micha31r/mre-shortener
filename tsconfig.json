@@ -25,7 +25,6 @@
   "include": [
     "api",
     "dev",
-    "scripts",
     "server",
     "test",
     "web",

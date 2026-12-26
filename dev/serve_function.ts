@@ -3,14 +3,10 @@ import { Readable } from "node:stream";
 import type { Connect, Plugin } from "vite";
 import { loadEnv } from "vite";
 
+import { findAccount } from "../server/account.ts";
 import { createApp } from "../server/app.ts";
 import { createMemoryRedis } from "../server/memory_redis.ts";
 
-
-const DEVELOPMENT_SETTINGS = {
-  ADMIN_PASSWORD: "dev",
-  SESSION_SECRET: "dev",
-};
 
 // Where the files of these addresses are.
 const FILES: Record<string, string> = { "/admin": "/admin.html" };
@@ -25,7 +21,8 @@ const SOURCE_FILES = {
  */
 export function serveFunction(): Plugin {
   const handleRequest = createApp({
-    environment: { ...DEVELOPMENT_SETTINGS, ...loadEnv("", process.cwd(), "") },
+    environment: loadEnv("", process.cwd(), ""),
+    findAccount,
     redis: createMemoryRedis(),
     waitUntil: () => {},
   });

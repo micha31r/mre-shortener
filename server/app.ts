@@ -1,3 +1,4 @@
+import type { FindAccount } from "./account.ts";
 import { handleAdminRequest } from "./admin.ts";
 import { openHomePage } from "./home_page.ts";
 import { respondWithHtml } from "./http.ts";
@@ -11,6 +12,7 @@ export type Environment = Record<string, string | undefined>;
 
 export type Context = {
   environment: Environment;
+  findAccount: FindAccount;
   redis: Redis;
 
   // Keeps the function running after the response until the promise is done.
