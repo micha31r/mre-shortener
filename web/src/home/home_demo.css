@@ -1,0 +1,22 @@
+@keyframes home-caret {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes home-toast {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+
+  12%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}

@@ -56,6 +56,21 @@ test("shows an error that is not kept when the page cannot be fetched", async ()
   }
 });
 
+test("has no page of its own next to the one at HOME_URL", async () => {
+  const response = await startSite({ HOME_URL }).request("/index.html");
+  assert.equal(response.status, 404);
+  assert.match(await response.text(), /Link not found/);
+});
+
+test("reserves the addresses of the home page's files", async () => {
+  for (const slug of ["index.html", "home_backdrop.webp"]) {
+    await assert.rejects(
+      startSite().createLink({ slug, url: "https://example.com" }),
+      /The website itself uses this address/,
+    );
+  }
+});
+
 test("opens the admin page without HOME_URL", async () => {
   const response = await startSite().request("/");
   assert.equal(response.status, 302);

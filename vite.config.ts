@@ -1,24 +1,38 @@
+import { rm } from "node:fs/promises";
+
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
+import type { Plugin } from "vite";
 
 import { serveFunction } from "./dev/serve_function.ts";
 
 
+const ROOT = import.meta.dirname;
+
+// With HOME_URL, the function shows another page at `/`, so this one is not built at all.
+const hasHomePage = !loadEnv("", ROOT, "").HOME_URL;
+
 export default defineConfig({
   root: "web",
   appType: "mpa",
-  plugins: [react(), tailwindcss(), serveFunction()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    serveFunction(hasHomePage),
+    hasHomePage ? null : removeHomeBackdrop(),
+  ],
   build: {
     outDir: "../dist",
     emptyOutDir: true,
     rolldownOptions: {
       input: {
-        admin: `${import.meta.dirname}/web/admin.html`,
-        index: `${import.meta.dirname}/web/src/site.css`,
+        admin: `${ROOT}/web/admin.html`,
+        site: `${ROOT}/web/src/site.css`,
+        ...(hasHomePage ? { home: `${ROOT}/web/index.html` } : {}),
       },
       output: {
-        // server/pages.ts needs the name of index.css.
+        // server/pages.ts needs the name of site.css.
         entryFileNames: "assets/[name].js",
         chunkFileNames: "assets/[name].js",
         assetFileNames: "assets/[name][extname]",
@@ -26,3 +40,14 @@ export default defineConfig({
     },
   },
 });
+
+/**
+ * Vite copies all of web/public, and only the home page uses its backdrop.
+ */
+function removeHomeBackdrop(): Plugin {
+  return {
+    name: "remove-home-backdrop",
+    apply: "build",
+    closeBundle: () => rm(`${ROOT}/dist/home_backdrop.webp`),
+  };
+}

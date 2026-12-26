@@ -7,7 +7,7 @@ keeps its links in Redis.
 | --- | --- |
 | `example.com/<address>` | Opens a short link. |
 | `example.com/admin` | Where the links are managed. |
-| `example.com` | [A page of your choice](#home-page), or else the admin page. |
+| `example.com` | The home page, or [a page of your choice](#home-page). |
 
 ## Short links
 
@@ -53,9 +53,10 @@ To see one link in the telemetry service, filter by its tag, such as
 
 ## Home page
 
-Set `HOME_URL` to the address of a page, such as `https://home.example.com`, to
-show it at `/`. Visitors stay on your domain, and Vercel's CDN keeps the page
-and renews it at most once a minute.
+A page about the shortener shows at `/`. To show your own instead, set
+`HOME_URL` to its address, such as `https://home.example.com`. Visitors stay on
+your domain, and Vercel's CDN keeps the page and renews it at most once a
+minute.
 
 Use a page that you control. It shares its address with the admin page, so its
 scripts can change your links while you are logged in. It needs the following:
@@ -90,7 +91,7 @@ ones for development.
 | --- | --- |
 | `api` | The Vercel function, which answers everything that is not a file. |
 | `server` | The code of the function. |
-| `web` | The admin page, and the look of the pages that a link can show. |
+| `web` | The home and admin pages, and the look of pages that a link shows. |
 | `dev` | Runs the function in Vite. |
 
 ## Deploy your own
