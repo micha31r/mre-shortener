@@ -13,6 +13,7 @@
   },
   "rewrites": [
     { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin/((?!api/).*)", "destination": "/admin.html" },
     { "source": "/v1/(.*)", "destination": "/api/accounts" },
     { "source": "/(.*)", "destination": "/api?__path=$1" }
   ],
@@ -22,7 +23,7 @@
       "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }]
     },
     {
-      "source": "/admin(\\.html)?",
+      "source": "/admin(\\.html/?|/(?!api/).*)?",
       "headers": [
         {
           "key": "Content-Security-Policy",

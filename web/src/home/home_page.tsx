@@ -1,5 +1,4 @@
-import { buttonVariants } from "@heroui/react";
-import { HomeFeature, HomeLayout, HomeList, TypedText } from "mre-core/ui";
+import { HomeFeature, HomeLayout, HomeList, LinkButton, TypedText } from "mre-core/ui";
 
 import { HomeDemo } from "./home_demo";
 
@@ -34,23 +33,23 @@ export function HomePage() {
     <HomeLayout
       appName="Shortener"
       repositoryUrl={REPOSITORY_URL}
-      onLogIn={isSignUpOpen ? () => location.assign(ADMIN_PATH) : undefined}
+      logInHref={isSignUpOpen ? `${ADMIN_PATH}/login` : undefined}
       title={
         <>
-          Paste long. <span className="inline-block">Share short.</span>
+          Short links you <span className="inline-block">can keep track of</span>
         </>
       }
-      description="Short links, counted for every place you share them."
+      description="See which post, poster or email each visitor came from."
       actions={
-        <a
-          className={buttonVariants({ size: "lg" })}
+        <LinkButton
           href={isSignUpOpen ? ADMIN_PATH : `${REPOSITORY_URL}#deploy-your-own`}
+          size="lg"
         >
           {isSignUpOpen ? "Shorten a link" : "Deploy your own"}
-        </a>
+        </LinkButton>
       }
       demo={<HomeDemo />}
-      featuresTitle="More than a redirect."
+      featuresTitle="What your links can do"
       features={
         <>
           <HomeFeature
@@ -87,7 +86,7 @@ export function HomePage() {
           </HomeFeature>
         </>
       }
-      closing="Keep it short."
+      closing={"Share your first\u00a0link"}
     />
   );
 }

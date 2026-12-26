@@ -8,7 +8,7 @@ import { AdminPage } from "./admin_page";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AuthProvider appName="Shortener">
+    <AuthProvider appName="Shortener" basePath="/admin">
       <RequireAuth>
         <AdminPage />
       </RequireAuth>

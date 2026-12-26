@@ -8,19 +8,15 @@ import { createApp } from "../server/app.ts";
 import { createMemoryRedis } from "../server/memory_redis.ts";
 
 
-// Where the files of these addresses are.
-const FILES: Record<string, string> = { "/admin": "/admin.html" };
-const SOURCE_FILES = {
-  ...FILES,
-  "/assets/site.css": "/src/site.css",
-};
+// The admin page has the pages of the login below it.
+const ADMIN_PATH = /^\/admin(\/(?!api\/).*)?$/;
 
 /**
  * Does what Vercel does while developing: opens the home page and the admin page, and
  * answers everything that is not a file with the function. Links are kept in memory.
  */
 export function serveFunction(hasHomePage: boolean): Plugin {
-  const pages = [...Object.values(FILES), ...(hasHomePage ? ["/index.html"] : [])];
+  const pages = ["/admin.html", ...(hasHomePage ? ["/index.html"] : [])];
   const handleRequest = createApp({
     environment: loadEnv("", process.cwd(), ""),
     findAccount,
@@ -45,21 +41,30 @@ export function serveFunction(hasHomePage: boolean): Plugin {
   return {
     name: "serve-function",
     configureServer(server) {
-      server.middlewares.use(serveFiles(SOURCE_FILES));
+      server.middlewares.use(openAdminPage);
+      server.middlewares.use("/assets/site.css", (request, _response, next) => {
+        request.url = "/src/site.css";
+        next();
+      });
       return () => server.middlewares.use(answerWithFunction);
     },
     configurePreviewServer(server) {
-      server.middlewares.use(serveFiles(FILES));
+      server.middlewares.use(openAdminPage);
       return () => server.middlewares.use(answerWithFunction);
     },
   };
 }
 
-function serveFiles(files: Record<string, string>): Connect.NextHandleFunction {
-  return (request, _response, next) => {
-    request.url = files[readPath(request)] ?? request.url;
-    next();
-  };
+function openAdminPage(
+  request: Connect.IncomingMessage,
+  _response: ServerResponse,
+  next: Connect.NextFunction,
+) {
+  if (ADMIN_PATH.test(readPath(request))) {
+    request.url = "/admin.html";
+  }
+
+  next();
 }
 
 function readPath(request: IncomingMessage): string {
